@@ -11,7 +11,7 @@ permissions:
 
 env:
   FIRECRACKER_VERSION: "1.18.0"
-  FREEBSD_VERSION: "15.1-RELEASE"
+  FREEBSD_VERSION: "15.2-RELEASE"
 
 jobs:
   kernel:
@@ -261,6 +261,9 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
@@ -275,4 +278,4 @@ jobs:
           if gh release view edge >/dev/null 2>&1; then
             gh release delete edge --yes --cleanup-tag
           fi
-          gh release create --repo="$GITHUB_REPOSITORY" --title="edge" --notes="$GITHUB_SHA" --latest=true --target="$GITHUB_SHA" edge release/*
+          gh release create --title="edge" --notes="$GITHUB_SHA" --latest=true --target="$GITHUB_SHA" edge release/*
