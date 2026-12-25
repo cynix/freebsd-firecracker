@@ -28,6 +28,7 @@ inputs:
     type: string
     default: "20G"
   vcpu-count:
+    description: Number of vCPUs to expose to the VM. Use "auto" to match the host's logical core count.
     required: false
     type: string
     default: "auto"
@@ -105,9 +106,14 @@ runs:
 
         setfacl -m "u:$SUDO_USER:rw" /dev/kvm
 
-        INET_DEV="$(ip -4 route get 1.1.1.1 | awk '{for (i=1;i<=NF;i++) if ($i=="dev") {print $(i+1); exit}}')"
-        test -n "$INET_DEV"
-        echo "Outbound interface: $INET_DEV"
+        INET_DEV="$(ip -o -4 route show to default | awk '{print $5; exit}')"
+        if [ -z "$INET_DEV" ]; then
+          echo "❌ Could not determine the host's default network interface"
+          ip -br addr
+          ip route
+          exit 1
+        fi
+        echo "Using host network interface $INET_DEV"
 
         TAP_DEV="tap0"
         TAP_IP="172.16.0.1"
@@ -255,6 +261,9 @@ runs:
       with:
         shell: bash
         post-run: |
+          if [ -z "$STATE_FIRECRACKER_PID" ]; then
+            STATE_FIRECRACKER_PID=$(cat /tmp/firecracker.pid)
+          fi
           if [ -z "$STATE_FIRECRACKER_PID" ]; then
             echo "Firecracker VM did not start"
             exit 0
